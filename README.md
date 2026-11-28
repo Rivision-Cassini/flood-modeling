@@ -26,6 +26,7 @@ tests/run_tests.py       physics, scenario and GPU tests
 docs/scenario_format.md  reference of the scenario file format
 examples/scenarios/      example scenario files
 examples/floodplain_ui/  complete UI export of the floodplain test raster (29 time steps)
+examples/frontend/       one backend request and its flood extent polygons (for the frontend)
 data/test_rasters/       three synthetic test rasters + description
 data/ahr/                Ahr valley (July 2021 flood): DEMs, river, land cover, EMS flood map
 handover/flood_data/     data package (DEM, DGM1, OSM river, WorldCover, EFAS, EMS) for the data team
