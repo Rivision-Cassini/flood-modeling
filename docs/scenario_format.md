@@ -153,14 +153,30 @@ water upstream rises from 0.88 m to 2.58 m.
 
 ### `output`
 
-| Field | Description |
-|---|---|
-| `dir` | folder for the UI files; `flood-sim -o <dir>` overrides it |
+| Field | Default | Description |
+|---|---|---|
+| `dir` | – | folder for the UI files; `flood-sim -o <dir>` overrides it |
+| `polygons.thresholds_m` | `[wet_threshold_m]` | depths for the flood extent polygons, e.g. `[0.1, 0.5]` gives two nested zones |
+| `polygons.every_step` | `false` | also write the extent per time step (`flood_extent_steps.geojson`) |
+| `polygons.min_area_m2` | 2 cells | smaller wet patches are left out of the polygons |
+
+```json
+"output": {"dir": "results/ahr_950", "polygons": {"thresholds_m": [0.1, 0.5], "every_step": true}}
+```
 
 ## Output
 
 `result.export()` and `flood-sim` write the UI files described in the README ("UI export format"):
-`depth_tXXXXXmin.tif` per time step, `max_depth.tif`, `arrival_time_min.tif` and `result.json`. In
+`depth_tXXXXXmin.tif` per time step, `max_depth.tif`, `arrival_time_min.tif`, `result.json` and the flood extent
+as polygons:
+
+- `flood_extent.geojson`: FeatureCollection in WGS84 with one or more Polygons per threshold, enclosing every
+  area where the maximum depth during the run exceeds the threshold (dry islands are holes). Properties:
+  `min_depth_m` (threshold), `area_km2`, `scenario`. Use it as the closed / evacuation area on a map or as
+  obstacles for routing.
+- `flood_extent_steps.geojson` (with `every_step`): the same per time step, each feature with `t_min`.
+
+In Python: `result.flood_extent([0.1, 0.5])` and `result.flood_extent_steps()` return the GeoJSON directly. In
 `result.json`, `scenario` contains the scenario file itself, the summary (flooded area, maximum depth, mass
 error, run time) and the derived setup (inflow and outlet edge, burned channel, roughness source, applied
 modifications).

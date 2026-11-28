@@ -6,8 +6,8 @@ Example (Ahr, July 2021; reconstructions of the peak at Altenahr: approx. 750 to
     python scripts/run_event.py data/ahr/dgm1_20m --q-peak 750 950 1150 -o results/ahr_dgm1_20m_2021
 
 For each peak discharge, a folder q0750/, q0950/ ... is created in the export_for_ui format
-(depth GeoTIFF per time step, max_depth.tif, arrival_time_min.tif, result.json), plus
-overview.png showing all scenarios.
+(depth GeoTIFF per time step, max_depth.tif, arrival_time_min.tif, result.json) and the flood extent
+polygons (flood_extent.geojson); overview.png shows all scenarios.
 """
 import argparse
 import json
@@ -18,6 +18,7 @@ import numpy as np
 
 from flood_modeling import (HAVE_MLX, Inflow, LocalInertial, LocalInertialGPU, edge_cells, export_for_ui,
                             hydrograph, load_dem)
+from flood_modeling.extent import extent_geojson, write_geojson
 
 
 def main():
@@ -39,6 +40,8 @@ def main():
     p.add_argument("--out-every-min", type=float, default=15.0, help="interval between time steps for the UI [min]")
     p.add_argument("--cpu", action="store_true", help="CPU instead of GPU")
     p.add_argument("--name", default="Flood", help="scenario name in result.json")
+    p.add_argument("--polygon-thresholds", type=float, nargs="+", default=[0.1],
+                   help="depths [m] for the flood extent polygons (flood_extent.geojson), e.g. 0.1 0.5")
     p.add_argument("-o", "--out", required=True)
     a = p.parse_args()
 
@@ -109,6 +112,8 @@ def main():
         scen = dict(name=a.name, **info, n_channel=a.n_channel, roughness=n_source, region=meta.get("river"),
                     dem_source=meta.get("dem_source"), attribution=meta.get("attribution"))
         m = export_for_ui(out / key, prof, snaps, res, scenario=scen)
+        write_geojson(extent_geojson(res.h_max, prof["transform"], prof["crs"], thresholds=a.polygon_thresholds,
+                                     properties=dict(scenario=label)), out / key / "flood_extent.geojson")
         wet = res.h_max > res.wet_threshold
         summary.append(dict(scenario=key, q_peak=q, max_depth_m=round(float(res.h_max.max()), 2),
                             flooded_km2=round(float(wet.sum() * dx * dx / 1e6), 2),

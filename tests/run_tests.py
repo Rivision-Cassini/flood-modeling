@@ -176,6 +176,15 @@ meta = res_blocked.export(OUT / "scenario_blocked_culvert")
 check("scenario export: result.json holds scenario and summary",
       meta["scenario"]["setup"]["modifications"][0]["cells"] > 0 and "flooded_km2" in meta["scenario"]["summary"],
       f"{len(meta['steps'])} time steps")
+fc = res_base.flood_extent([0.1, 0.5])
+poly_km2 = {t: sum(f["properties"]["area_km2"] for f in fc["features"] if f["properties"]["min_depth_m"] == t)
+            for t in (0.1, 0.5)}
+check("flood extent polygons match the flooded area", all(abs(poly_km2[t] - fc["properties"][f"area_km2_over_{t:g}m"]) < 0.02
+                                                          for t in (0.1, 0.5)),
+      f"> 0.1 m: {poly_km2[0.1]:.3f} km², > 0.5 m: {poly_km2[0.5]:.3f} km², {len(fc['features'])} polygons")
+lon, lat = fc["features"][0]["geometry"]["coordinates"][0][0]
+check("flood extent polygons are in WGS84", 6 < lon < 8 and 50 < lat < 51, f"first point {lon:.4f}, {lat:.4f}")
+check("export writes flood_extent.geojson", (OUT / "scenario_blocked_culvert" / "flood_extent.geojson").exists(), "")
 try:
     Scenario.from_dict({"terrain": {"dem": "x.tif", "river": "r.geojson"}, "inflow": {}})
     check("invalid scenario is rejected", False, "no error")

@@ -88,6 +88,7 @@ result.export()         # UI files into output.dir
 - `roughness`: a number, a Manning raster, or ESA WorldCover classes
 - `inflow`: bell-shaped `hydrograph`, a `csv` file (`time_h,q_m3s`, e.g. from EFAS) or an inline `series`
 - `modifications`: raise, lower or set the terrain inside polygons (sandbags, walls, dike breach, blocked bridge)
+- `output`: folder for the results; `polygons` sets the depth thresholds of the flood extent polygons
 
 **Full reference with all fields and defaults: [docs/scenario_format.md](docs/scenario_format.md).**
 Examples: [examples/scenarios/](examples/scenarios/). The input data (DEM, river GeoJSON, WorldCover, EFAS CSV)
@@ -122,6 +123,8 @@ Scenarios such as a dike breach or sandbags: change the terrain before the run w
 
 - `depth_tXXXXXmin.tif`: water depth per time step in m (dry = NoData), same grid and CRS as the DEM
 - `max_depth.tif`, `arrival_time_min.tif` (first time with more than `wet_threshold` m of water)
+- `flood_extent.geojson`: polygons (WGS84) enclosing the flooded area, one zone per depth threshold, e.g. as the
+  closed / evacuation area for maps and routing (written by scenario runs and `run_event.py`)
 - `result.json`: `crs`, `dx_m`, `bounds`, `bounds_wgs84` (for the map), `wet_threshold_m`, `mass_error`,
   `scenario` (free-form parameters) and `steps` with `t_s`, `file`, `wet_area_km2`, `volume_m3`, `max_depth_m`
 

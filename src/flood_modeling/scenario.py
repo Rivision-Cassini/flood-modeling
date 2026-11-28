@@ -23,6 +23,7 @@ SIMULATION_DEFAULTS = dict(duration_h=20.0, output_every_min=15.0, wet_threshold
 TERRAIN_DEFAULTS = dict(channel_depth_m=1.0, inflow_side="auto", outlet_side="auto", outlet_slope="auto")
 ROUGHNESS_DEFAULTS = dict(value=0.06, scale=1.0, channel=0.035)
 HYDROGRAPH_DEFAULTS = dict(t_peak_h=6.0, width_h=2.0)
+POLYGON_DEFAULTS = dict(thresholds_m=None, every_step=False, min_area_m2=None)   # None: [wet_threshold_m], 2 cells
 _TOP_KEYS = {"version", "name", "terrain", "roughness", "inflow", "modifications", "simulation", "output",
              "description"}
 
@@ -115,6 +116,11 @@ def validate(d):
     unknown_sim = set(d.get("simulation", {})) - set(SIMULATION_DEFAULTS)
     if unknown_sim:
         raise ValueError(f"unknown simulation keys: {sorted(unknown_sim)}")
+    out = d.get("output", {})
+    if set(out) - {"dir", "polygons"}:
+        raise ValueError(f"unknown output keys: {sorted(set(out) - {'dir', 'polygons'})}")
+    if set(out.get("polygons", {})) - set(POLYGON_DEFAULTS):
+        raise ValueError(f"unknown output.polygons keys: {sorted(set(out['polygons']) - set(POLYGON_DEFAULTS))}")
     return True
 
 
@@ -308,16 +314,47 @@ class Result:
                     duration_h=self.scenario.sim("duration_h"), mass_error=float(f"{self.mass_error:.1e}"),
                     runtime_s=round(self.runtime_s, 1), backend=self.backend)
 
+    def _polygon_settings(self):
+        pol = {**POLYGON_DEFAULTS, **self.scenario.output.get("polygons", {})}
+        pol["thresholds_m"] = [float(t) for t in (pol["thresholds_m"] or [self.wet_threshold])]
+        return pol
+
+    def flood_extent(self, thresholds=None, min_area_m2=None):
+        """Flood extent (maximum over the run) as GeoJSON FeatureCollection in WGS84, one zone per threshold."""
+        from .extent import extent_geojson
+        pol = self._polygon_settings()
+        return extent_geojson(self.max_depth, self.profile["transform"], self.profile["crs"],
+                              thresholds=thresholds or pol["thresholds_m"],
+                              min_area_m2=min_area_m2 if min_area_m2 is not None else pol["min_area_m2"],
+                              properties=dict(scenario=self.scenario.name))
+
+    def flood_extent_steps(self, threshold=None):
+        """Flood extent per time step (features carry t_min) as GeoJSON FeatureCollection in WGS84."""
+        from .extent import extent_steps_geojson
+        pol = self._polygon_settings()
+        return extent_steps_geojson(self.snapshots, self.profile["transform"], self.profile["crs"],
+                                    threshold=threshold or pol["thresholds_m"][0], min_area_m2=pol["min_area_m2"])
+
     def export(self, outdir=None):
-        """Write the UI files (depth per time step, max depth, arrival time, result.json). Default folder:
-        output.dir of the scenario."""
+        """Write the UI files (depth per time step, max depth, arrival time, result.json) and the flood extent
+        polygons (flood_extent.geojson, optionally flood_extent_steps.geojson). Default folder: output.dir."""
+        from .extent import write_geojson
         from .model.raster_io import export_for_ui
         if outdir is None:                              # from the file: relative to the scenario file
             if not self.scenario.output.get("dir"):
                 raise ValueError('no output folder: pass one or set "output": {"dir": ...} in the scenario')
             outdir = self.scenario.path(self.scenario.output["dir"])
-        meta =dict(name=self.scenario.name, summary=self.summary(), setup=self.info, scenario=self.scenario.to_dict())
-        return export_for_ui(outdir, self.profile, self.snapshots, self._sim, scenario=meta)
+        pol = self._polygon_settings()
+        extent = dict(file="flood_extent.geojson", thresholds_m=pol["thresholds_m"])
+        if pol["every_step"]:
+            extent["steps_file"] = "flood_extent_steps.geojson"
+        meta = dict(name=self.scenario.name, summary=self.summary(), setup=self.info, extent=extent,
+                    scenario=self.scenario.to_dict())
+        out = export_for_ui(outdir, self.profile, self.snapshots, self._sim, scenario=meta)
+        write_geojson(self.flood_extent(), Path(outdir) / extent["file"])
+        if pol["every_step"]:
+            write_geojson(self.flood_extent_steps(), Path(outdir) / extent["steps_file"])
+        return out
 
 
 # ---------------------------------------------------------------------------------------------- run
