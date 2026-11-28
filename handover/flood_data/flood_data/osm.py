@@ -151,6 +151,29 @@ def main_river(bbox_wgs84, name=None, pad=0.05, rivers=None):
     return k, line, inside_len
 
 
+ROAD_TYPES = ("motorway|motorway_link|trunk|trunk_link|primary|primary_link|secondary|secondary_link|tertiary|"
+              "tertiary_link|unclassified|residential|living_street|service|road")
+
+
+def fetch_roads(bbox_wgs84, types=ROAD_TYPES, timeout=180):
+    """Roads for cars in bbox (W, S, E, N): list of dicts {id, coords [[lon, lat], ...], name, ref, highway,
+    bridge, tunnel} (bridge/tunnel: True for OSM bridge=*/tunnel=* other than "no").
+    Footpaths, cycleways and field tracks are left out (types: OSM highway values separated by |)."""
+    w, s, e, n = bbox_wgs84
+    q = f'[out:json][timeout:150];way["highway"~"^({types})$"]({s},{w},{n},{e});out geom;'
+    data = _overpass(q, timeout)
+    out = []
+    for el in data["elements"]:
+        g = el.get("geometry")
+        if not g or len(g) < 2:
+            continue
+        t = el.get("tags", {})
+        out.append(dict(id=el["id"], coords=[[round(p["lon"], 7), round(p["lat"], 7)] for p in g],
+                        name=t.get("name"), ref=t.get("ref"), highway=t.get("highway"),
+                        bridge=t.get("bridge") not in (None, "no"), tunnel=t.get("tunnel") not in (None, "no")))
+    return out
+
+
 def write_geojson(line, path, name="river"):
     """Line (lon, lat) as GeoJSON FeatureCollection with one LineString in flow direction."""
     fc = dict(type="FeatureCollection", features=[dict(

@@ -1,0 +1,9 @@
+{
+  "bbox": [7.00, 50.50, 7.25, 50.57],
+  "name": "Ahr July 2021, peak 950 m3/s at Altenahr",
+  "inflow": {"hydrograph": {"q_peak_m3s": 950, "q_base_m3s": 20, "t_peak_h": 8, "width_h": 3}},
+  "roughness": {"scale": 1.0},
+  "modifications": [],
+  "simulation": {"duration_h": 20, "output_every_min": 15},
+  "polygons": {"thresholds_m": [0.1, 0.5], "every_step": false}
+}
