@@ -1,0 +1,61 @@
+[
+  {
+    "description": "Simple V-shaped valley with a 30 m wide, 2 m deep river channel. First functional test.",
+    "inflow_cells": "column 0, rows 99-100 (river channel, west edge)",
+    "outflow": "east edge open (free outflow)",
+    "note": "Slope 0.2 %, valley sides 8 %. Water must drain towards the east.",
+    "file": "01_v_valley.tif",
+    "shape_rows_cols": [
+      200,
+      300
+    ],
+    "dx_m": 10.0,
+    "crs": "EPSG:25832",
+    "nodata": -9999.0,
+    "origin_top_left": [
+      360000.0,
+      5600000.0
+    ]
+  },
+  {
+    "description": "Meandering river in a wide floodplain with test objects.",
+    "inflow_cells": "column 0, rows with river channel (see 02_river_mask.npy, i.e. dist<20 m)",
+    "outflow": "east edge open",
+    "test_objects": {
+      "town": "town on the north bank, x 2800-3600 m, raised 1.5 m",
+      "dike": "dike 3 m high, 15 m wide, between town and river -> tests overtopping",
+      "road_embankment": "road embankment at x = 4600 m, 4 m high, 60 m opening at the river -> backwater upstream",
+      "isolated_depression": "isolated depression in the southern floodplain, centre x=1450 m, y=2315 m (from top left), r=150 m, 4 m ring ridge -> must NOT fill up without overtopping",
+      "nodata_corner": "rows 0-39, last 60 columns = -9999"
+    },
+    "file": "02_floodplain.tif",
+    "shape_rows_cols": [
+      400,
+      600
+    ],
+    "dx_m": 10.0,
+    "crs": "EPSG:25832",
+    "nodata": -9999.0,
+    "origin_top_left": [
+      360000.0,
+      5600000.0
+    ]
+  },
+  {
+    "description": "Closed basin, flat floor at 100 m, walls at 110 m. For mass conservation.",
+    "test": "Add a volume V (e.g. inflow in the centre). Expected final depth: d = V / 160000 m^2 (80x80 cells of 25 m^2 each). The water surface must become flat, sum(h)*dx^2 == V.",
+    "inflow_cells": "e.g. row 50, column 50",
+    "file": "03_basin_mass_test.tif",
+    "shape_rows_cols": [
+      100,
+      100
+    ],
+    "dx_m": 5.0,
+    "crs": "EPSG:25832",
+    "nodata": -9999.0,
+    "origin_top_left": [
+      360000.0,
+      5600000.0
+    ]
+  }
+]

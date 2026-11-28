@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "name": "Floodplain test raster, blocked opening in the road embankment",
+  "description": "Same flood as floodplain_test.json, but the 60 m opening where the river passes the road embankment is blocked (like a bridge clogged by debris).",
+  "terrain": {
+    "dem": "../../data/test_rasters/02_floodplain.tif",
+    "river": "../../data/test_rasters/02_river_mask.npy"
+  },
+  "roughness": {"value": 0.04, "channel": 0.03},
+  "inflow": {
+    "hydrograph": {"q_peak_m3s": 600, "q_base_m3s": 60, "t_peak_h": 2.5, "width_h": 1.0}
+  },
+  "modifications": [
+    {
+      "type": "set",
+      "level_m": 117.1,
+      "label": "opening blocked up to the embankment crest",
+      "crs": "EPSG:25832",
+      "polygon": [[364585, 5598225], [364615, 5598225], [364615, 5598155], [364585, 5598155]]
+    }
+  ],
+  "simulation": {"duration_h": 7},
+  "output": {"dir": "../../results/scenarios/floodplain_blocked_culvert"}
+}

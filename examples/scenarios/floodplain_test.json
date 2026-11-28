@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "name": "Floodplain test raster, peak 600 m3/s",
+  "description": "Synthetic valley with town, dike, road embankment and an isolated depression.",
+  "terrain": {
+    "dem": "../../data/test_rasters/02_floodplain.tif",
+    "river": "../../data/test_rasters/02_river_mask.npy"
+  },
+  "roughness": {"value": 0.04, "channel": 0.03},
+  "inflow": {
+    "hydrograph": {"q_peak_m3s": 600, "q_base_m3s": 60, "t_peak_h": 2.5, "width_h": 1.0}
+  },
+  "simulation": {"duration_h": 7, "output_every_min": 15},
+  "output": {"dir": "../../results/scenarios/floodplain_test"}
+}

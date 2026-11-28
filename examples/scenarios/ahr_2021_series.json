@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "name": "Ahr July 2021, inflow as time series",
+  "description": "Same region; the inflow is given point by point (e.g. from EFAS: use \"csv\" instead of \"series\").",
+  "terrain": {
+    "dem": "../../data/ahr/ahr_dgm1_20m.tif",
+    "river": "../../data/ahr/ahr_river.geojson"
+  },
+  "roughness": {"landcover": "../../data/ahr/ahr_worldcover_10m.tif", "scale": 1.0},
+  "inflow": {
+    "series": {
+      "time_h": [0, 4, 6, 7, 8, 9, 11, 14, 20],
+      "q_m3s":  [20, 60, 300, 700, 900, 650, 250, 80, 25]
+    }
+  },
+  "simulation": {"duration_h": 20},
+  "output": {"dir": "../../results/scenarios/ahr_2021_series"}
+}

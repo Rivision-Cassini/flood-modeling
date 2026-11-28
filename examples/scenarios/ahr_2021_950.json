@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "name": "Ahr July 2021, peak 950 m3/s at Altenahr",
+  "description": "Altenahr to Sinzig. DGM1 terrain (20 m), river from OpenStreetMap, roughness from ESA WorldCover.",
+  "terrain": {
+    "dem": "../../data/ahr/ahr_dgm1_20m.tif",
+    "river": "../../data/ahr/ahr_river.geojson",
+    "channel_depth_m": 1.0
+  },
+  "roughness": {"landcover": "../../data/ahr/ahr_worldcover_10m.tif", "channel": 0.035},
+  "inflow": {
+    "hydrograph": {"q_peak_m3s": 950, "q_base_m3s": 20, "t_peak_h": 8, "width_h": 3}
+  },
+  "simulation": {"duration_h": 20, "output_every_min": 15},
+  "output": {"dir": "../../results/scenarios/ahr_2021_950"}
+}

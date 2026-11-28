@@ -1,0 +1,55 @@
+{
+  "river": "Ahr",
+  "dem_source": "DGM1 Rheinland-Pfalz (©GeoBasis-DE / LVermGeoRP2026, dl-de/by-2-0)",
+  "dem_file": "data/ahr/ahr_dgm1_10m.tif",
+  "dx": 10.0,
+  "shape": [
+    924,
+    2151
+  ],
+  "crs": "EPSG:25832",
+  "bbox_wgs84": [
+    6.956236573140045,
+    50.492053851507535,
+    7.2629179128909085,
+    50.58003187513171
+  ],
+  "inflow_side": "S",
+  "outlet_side": "E",
+  "river_cells": 4432,
+  "river_length_km": 44.35,
+  "bed_slope": 0.00279,
+  "channel_depth_m": 1.0,
+  "bed_lowered_max_m": 6.23,
+  "attribution": [
+    "River course: © OpenStreetMap contributors, ODbL",
+    "DGM1 Rheinland-Pfalz (©GeoBasis-DE / LVermGeoRP2026, dl-de/by-2-0)",
+    "© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, CC BY 4.0"
+  ],
+  "roughness": {
+    "source": "ESA WorldCover 2021 v200",
+    "table": {
+      "10": 0.1,
+      "20": 0.07,
+      "30": 0.035,
+      "40": 0.04,
+      "50": 0.12,
+      "60": 0.03,
+      "70": 0.03,
+      "80": 0.03,
+      "90": 0.06,
+      "95": 0.08,
+      "100": 0.035
+    },
+    "shares": {
+      "tree cover": 0.6567,
+      "shrubland": 0.0,
+      "grassland": 0.1371,
+      "cropland": 0.1314,
+      "built-up": 0.0718,
+      "bare / sparse vegetation": 0.0005,
+      "permanent water": 0.0025,
+      "herbaceous wetland": 0.0
+    }
+  }
+}

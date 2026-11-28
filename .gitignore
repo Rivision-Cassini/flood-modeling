@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.egg-info/
+.venv/
+
+# IDE / OS
+.idea/
+.DS_Store
+
+# generated output (reproducible with the scripts)
+results/
+training/
+*.log
+
+# large downloads
+data/ahr/dgm1_tiles/
+data/ahr/emsr517/zip/
+
+# build artifacts
+handover/*.zip
