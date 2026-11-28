@@ -1,0 +1,365 @@
+<title>Rivision</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Rivision turns a river forecast into a street-level flood map in seconds, for crisis staff in districts across Europe.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: dark, map-first product page in one column; story runs problem → product → proof → pilot. Single dark look on purpose, matching the flood-night imagery. */
+:root {
+  --night: #07121a;
+  --panel: #0e1d27;
+  --panel-2: #132633;
+  --line: #1f3443;
+  --ink: #eaf3f7;
+  --soft: #9bb0bb;
+  --dim: #6a808b;
+  --flood: #2f9bf0;
+  --flood-hi: #73d3ff;
+  --road: #ff6a3d;
+  --amber: #ffc23d;
+  --font: "Figtree", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { background: var(--night); color: var(--ink); font-family: var(--font); font-size: 17px; line-height: 1.6; }
+.wrap {
+  max-width: 1180px; margin: 0 auto;
+  padding-left: max(20px, env(safe-area-inset-left, 0px));
+  padding-right: max(20px, env(safe-area-inset-right, 0px));
+}
+h1, h2, h3 { margin: 0; text-wrap: balance; letter-spacing: -0.02em; line-height: 1.08; }
+p { margin: 0; }
+img { display: block; max-width: 100%; height: auto; }
+a { color: var(--flood-hi); }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.eyebrow { font-family: var(--mono); font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--flood-hi); }
+.lede { color: var(--soft); font-size: 1.15rem; max-width: 60ch; }
+section { padding-block: 88px; }
+section + section { border-top: 1px solid var(--line); }
+.head { display: grid; gap: 14px; margin-bottom: 40px; max-width: 760px; }
+.head h2 { font-size: clamp(2rem, 4.4vw, 3.1rem); font-weight: 800; }
+
+/* Buttons */
+.btn { display: inline-flex; align-items: center; gap: 8px; font: 600 1rem var(--font); padding: 13px 22px; border-radius: 6px; text-decoration: none; transition: background .15s, color .15s; }
+.btn.primary { background: var(--road); color: #1b0b04; }
+.btn.primary:hover { background: #ff875f; }
+.btn.ghost { color: var(--ink); border: 1px solid var(--line); }
+.btn.ghost:hover { border-color: var(--soft); }
+.btn:focus-visible { outline: 2px solid var(--flood-hi); outline-offset: 3px; }
+
+/* Top bar */
+.bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-block: 22px; flex-wrap: wrap; }
+.mark { font-weight: 800; letter-spacing: 0.16em; font-size: 0.95rem; text-decoration: none; color: var(--ink); display: flex; align-items: center; gap: 10px; }
+.mark svg { flex: none; }
+.nav { display: flex; gap: 26px; align-items: center; flex-wrap: wrap; }
+.nav a { color: var(--soft); text-decoration: none; font-weight: 500; font-size: 0.95rem; }
+.nav a:hover { color: var(--ink); }
+.nav .btn { padding: 9px 16px; font-size: 0.9rem; }
+@media (max-width: 640px) { .nav a:not(.btn) { display: none; } }
+
+/* Hero */
+.hero { padding-block: 56px 0; border-top: 0; }
+.hero-grid { display: grid; gap: 22px; max-width: 880px; }
+.hero h1 { font-size: clamp(2.6rem, 6.4vw, 4.9rem); font-weight: 800; }
+.hero h1 em { font-style: normal; color: var(--flood-hi); }
+.ctas { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+.hero-figure { margin: 52px 0 0; }
+.hero-figure img { border-radius: 8px; border: 1px solid var(--line); }
+figcaption { color: var(--dim); font-size: 0.85rem; margin-top: 10px; }
+
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin-top: 28px; }
+.stat { background: var(--panel); padding: 20px 22px; display: grid; gap: 4px; }
+.stat b { font-family: var(--mono); font-weight: 500; font-size: 1.7rem; letter-spacing: -0.02em; }
+.stat span { color: var(--soft); font-size: 0.92rem; line-height: 1.4; }
+@media (max-width: 900px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .stats { grid-template-columns: minmax(0, 1fr); } }
+
+/* Problem */
+.problem { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 48px; align-items: center; }
+.date { font-family: var(--mono); color: var(--road); font-size: 0.95rem; letter-spacing: 0.06em; }
+.problem h2 { font-size: clamp(2rem, 4.4vw, 3.1rem); font-weight: 800; margin-block: 12px 18px; }
+.problem .copy { display: grid; gap: 14px; color: var(--soft); }
+.problem .copy strong { color: var(--ink); font-weight: 600; }
+.problem img { border-radius: 8px; border: 1px solid var(--line); }
+@media (max-width: 900px) { .problem { grid-template-columns: minmax(0, 1fr); } }
+
+/* Features */
+.features { display: grid; gap: 72px; }
+.feature { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 44px; align-items: center; }
+.feature:nth-child(even) .feature-text { order: 2; }
+.feature-text { display: grid; gap: 12px; min-width: 0; }
+.feature-text h3 { font-size: clamp(1.6rem, 3vw, 2.1rem); font-weight: 700; }
+.feature-text p { color: var(--soft); }
+.feature-text ul { margin: 4px 0 0; padding-left: 1.1em; color: var(--soft); display: grid; gap: 6px; }
+.feature-text li::marker { color: var(--flood); }
+.feature img { border-radius: 8px; border: 1px solid var(--line); }
+.key { display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; color: var(--ink); }
+.swatch { width: 22px; height: 4px; border-radius: 2px; background: var(--road); }
+@media (max-width: 900px) {
+  .feature { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .feature:nth-child(even) .feature-text { order: 0; }
+}
+
+/* Scenario panel */
+.scenario { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 24px; display: grid; gap: 18px; }
+.scenario-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.scenario-top span { font-family: var(--mono); font-size: 0.8rem; color: var(--dim); }
+.toggles { display: grid; gap: 10px; }
+.toggle { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: var(--panel-2); border-radius: 6px; border: 1px solid var(--line); }
+.toggle.on { border-color: var(--road); }
+.pill { width: 38px; height: 22px; border-radius: 11px; background: var(--line); position: relative; flex: none; }
+.pill::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--dim); }
+.toggle.on .pill { background: var(--road); }
+.toggle.on .pill::after { left: 19px; background: #fff; }
+.result { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 12px 16px; padding-top: 6px; }
+.result .lvl { font-family: var(--mono); font-size: 2rem; }
+.result .lvl.before { color: var(--soft); }
+.result .lvl.after { color: var(--road); }
+.result .arrow { color: var(--dim); font-size: 1.4rem; }
+.result p { grid-column: 1 / -1; color: var(--soft); font-size: 0.9rem; }
+
+/* Proof */
+.proof-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr); gap: 36px; align-items: start; }
+.proof-grid img { border-radius: 8px; border: 1px solid var(--line); }
+.proof-side { display: grid; gap: 22px; }
+.big { display: grid; gap: 2px; }
+.big b { font-family: var(--mono); font-weight: 500; font-size: 2.6rem; line-height: 1.1; }
+.big span { color: var(--soft); font-size: 0.95rem; }
+.limits { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px; display: grid; gap: 8px; }
+.limits h3 { font-size: 1rem; font-weight: 700; letter-spacing: 0; }
+.limits ul { margin: 0; padding-left: 1.1em; color: var(--soft); font-size: 0.92rem; display: grid; gap: 5px; }
+@media (max-width: 900px) { .proof-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* Data */
+.data { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.src { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 20px; display: grid; gap: 8px; align-content: start; }
+.src-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.src h3 { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; }
+.tag { font-family: var(--mono); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; padding: 2px 7px; border-radius: 4px; white-space: nowrap; }
+.tag.live { color: var(--flood-hi); background: rgba(47, 155, 240, 0.14); }
+.tag.next { color: var(--amber); background: rgba(255, 194, 61, 0.12); }
+.src p { color: var(--soft); font-size: 0.93rem; }
+.data-note { color: var(--dim); font-size: 0.9rem; margin-top: 18px; max-width: 70ch; }
+@media (max-width: 900px) { .data { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .data { grid-template-columns: minmax(0, 1fr); } }
+
+/* Steps */
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; counter-reset: step; border-top: 2px solid var(--line); }
+.step { padding: 22px 24px 0 0; display: grid; gap: 8px; position: relative; }
+.step::before { counter-increment: step; content: "0" counter(step); font-family: var(--mono); color: var(--flood-hi); font-size: 0.85rem; }
+.step::after { content: ""; position: absolute; top: -2px; left: 0; width: 56px; height: 2px; background: var(--flood); }
+.step h3 { font-size: 1.3rem; font-weight: 700; }
+.step p { color: var(--soft); }
+.pricing { margin-top: 40px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.pricing > div { background: var(--panel); padding: 22px 24px; display: grid; gap: 6px; }
+.pricing h3 { font-size: 1.05rem; font-weight: 700; letter-spacing: 0; }
+.pricing p { color: var(--soft); font-size: 0.95rem; }
+@media (max-width: 760px) {
+  .steps { grid-template-columns: minmax(0, 1fr); border-top: 0; gap: 26px; }
+  .step { border-top: 2px solid var(--line); }
+  .pricing { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Team */
+.team { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.person { border-top: 1px solid var(--line); padding-top: 16px; display: grid; gap: 4px; }
+.person b { font-size: 1.15rem; }
+.person .role { font-family: var(--mono); font-size: 0.8rem; color: var(--flood-hi); }
+.person p { color: var(--soft); font-size: 0.95rem; }
+@media (max-width: 760px) { .team { grid-template-columns: minmax(0, 1fr); } }
+
+/* Pilot */
+.pilot { background: linear-gradient(180deg, var(--panel) 0%, var(--night) 100%); border: 1px solid var(--line); border-radius: 10px; padding: clamp(28px, 5vw, 56px); display: grid; gap: 18px; }
+.pilot h2 { font-size: clamp(2rem, 4.6vw, 3.2rem); font-weight: 800; max-width: 18ch; }
+.pilot p { color: var(--soft); max-width: 62ch; }
+
+footer { padding-block: 40px 56px; color: var(--dim); font-size: 0.82rem; display: grid; gap: 8px; border-top: 1px solid var(--line); }
+</style>
+
+<div class="wrap">
+
+  <header class="bar">
+    <a class="mark" href="#top" aria-label="Rivision home">
+      <svg width="26" height="18" viewBox="0 0 26 18" aria-hidden="true"><path d="M1 12 C5 4, 9 4, 13 10 S21 16, 25 6" fill="none" stroke="#73d3ff" stroke-width="2.4" stroke-linecap="round"/><circle cx="25" cy="6" r="2.2" fill="#ff6a3d"/></svg>
+      RIVISION
+    </a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#product">Product</a>
+      <a href="#proof">Proof</a>
+      <a href="#data">EU space data</a>
+      <a class="btn primary" href="#pilot">Become a pilot district</a>
+    </nav>
+  </header>
+
+  <section class="hero" id="top">
+    <div class="hero-grid">
+      <span class="eyebrow">Flood intelligence for crisis staff</span>
+      <h1>Know which streets flood <em>before the water gets there.</em></h1>
+      <p class="lede">EFAS tells you how much water is coming. Rivision tells you where it goes, when it arrives, which roads to close and which routes stay safe for rescue crews. In seconds, on one map for the whole crisis staff.</p>
+      <div class="ctas">
+        <a class="btn primary" href="#pilot">Become a pilot district</a>
+        <a class="btn ghost" href="#product">See how it works</a>
+      </div>
+    </div>
+    <figure class="hero-figure">
+      <img src="img/01_hero.jpg" width="1920" height="1080" alt="Dark relief map of the Ahr valley from Altenahr to Sinzig with the simulated 2021 flood glowing blue along the river">
+      <figcaption>Simulated flood of the Ahr valley, peak discharge 950 m³/s, the July 2021 scenario.</figcaption>
+    </figure>
+    <div class="stats">
+      <div class="stat"><b>~5 ms</b><span>for a new flood map from our machine-learning emulator</span></div>
+      <div class="stat"><b>~2 min</b><span>for a full physics simulation of the Ahr event on a laptop</span></div>
+      <div class="stat"><b>84 %</b><span>of the flood mapped by Copernicus EMS in 2021 found by our model</span></div>
+      <div class="stat"><b>Europe</b><span>covered by free EU space data, so any district can be set up</span></div>
+    </div>
+  </section>
+
+  <section id="problem">
+    <div class="problem">
+      <div>
+        <span class="date">14 JULY 2021 · AHR VALLEY</span>
+        <h2>The warning came. The map didn’t.</h2>
+        <div class="copy">
+          <p><strong>135 people died in the Ahr valley that night.</strong> Warnings were issued, but crisis staff had no picture of which streets and houses would be under water in the next hours.</p>
+          <p>The river carried <strong>three to five times its 100-year flood</strong>. Static hazard maps show fixed scenarios, and this event was far outside them. Closures and evacuations had to be decided without that picture.</p>
+          <p>Rivision closes that gap: from a discharge forecast to a street-level picture, fast enough to use while the water is still rising.</p>
+        </div>
+      </div>
+      <img src="img/05_discharge.jpg" width="1920" height="1080" alt="Bar chart: the 100-year flood of the Ahr is 241 cubic metres per second; the July 2021 peak is reconstructed at 750 to 1150">
+    </div>
+  </section>
+
+  <section id="product">
+    <div class="head">
+      <span class="eyebrow">What your crisis staff gets</span>
+      <h2>Where the water goes, when it arrives, and what to do about it.</h2>
+    </div>
+    <div class="features">
+      <div class="feature">
+        <div class="feature-text">
+          <h3>Which roads go under</h3>
+          <p>Every street inside the forecast flood is marked, so closures can be ordered before cars drive into the water and rescue crews get routes that stay dry.</p>
+          <span class="key"><span class="swatch" aria-hidden="true"></span>Road under water at peak</span>
+        </div>
+        <img src="img/03_roads_under_water.jpg" width="1920" height="1080" alt="Bad Neuenahr-Ahrweiler with the simulated flood in blue and every flooded street drawn in orange">
+      </div>
+      <div class="feature">
+        <div class="feature-text">
+          <h3>When the water arrives</h3>
+          <p>For every street, Rivision shows how many hours remain until it floods. That is the time window for warnings, evacuations and moving equipment out of harm’s way.</p>
+          <ul>
+            <li>Water depth and arrival time for every 20 m cell</li>
+            <li>Maps every 15 minutes of the event</li>
+            <li>Flood outlines by depth class for your existing map and routing tools</li>
+          </ul>
+        </div>
+        <img src="img/02_arrival_time.jpg" width="1920" height="1080" alt="Ahr valley map coloured by arrival time of the flood, from yellow at Altenahr to purple near Sinzig">
+      </div>
+      <div class="feature">
+        <div class="feature-text">
+          <h3>Test the next decision before you make it</h3>
+          <p>What if debris blocks a bridge? What if a dike breaks, or the fire brigade lays a sandbag line? Our machine-learning emulator answers in milliseconds, so the crisis staff can compare options live. It shows its own uncertainty and says when a question is outside what it has learned.</p>
+        </div>
+        <div class="scenario" aria-label="Example what-if scenario">
+          <div class="scenario-top"><b>What-if scenario</b><span>example from our test terrain</span></div>
+          <div class="toggles">
+            <div class="toggle on"><span>Bridge blocked by debris</span><span class="pill" aria-hidden="true"></span></div>
+            <div class="toggle"><span>Dike breach</span><span class="pill" aria-hidden="true"></span></div>
+            <div class="toggle"><span>Sandbag line</span><span class="pill" aria-hidden="true"></span></div>
+          </div>
+          <div class="result">
+            <span class="lvl before">0.88 m</span><span class="arrow" aria-hidden="true">→</span><span class="lvl after">2.58 m</span>
+            <p>Water depth upstream of an embankment when its culvert is blocked, compared with a free culvert.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="proof">
+    <div class="head">
+      <span class="eyebrow">Proof</span>
+      <h2>Checked against what really happened.</h2>
+      <p class="lede">We simulated the July 2021 flood and compared it with the flood extent that Copernicus EMS mapped from imagery after the event.</p>
+    </div>
+    <div class="proof-grid">
+      <img src="img/04_validation.jpg" width="1920" height="1080" alt="Map comparing the Rivision simulation in blue with the Copernicus EMS flood extent; buildings rated destroyed are red dots inside the simulated flood">
+      <div class="proof-side">
+        <div class="big"><b>CSI 0.58</b><span>overlap of simulated and mapped flood, where 1 is a perfect match</span></div>
+        <div class="big"><b>84 %</b><span>of the mapped flood area found by the simulation</span></div>
+        <div class="big"><b>Mass-conserving</b><span>2D physics (local-inertial scheme, the method behind LISFLOOD-FP)</span></div>
+        <div class="limits">
+          <h3>What it does not do yet</h3>
+          <ul>
+            <li>Tributaries are not modelled yet.</li>
+            <li>Debris-blocked bridges are scenarios you switch on, not predictions.</li>
+            <li>Rivision supports decisions. Official warnings stay with the authorities.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="data">
+    <div class="head">
+      <span class="eyebrow">Built on EU space data</span>
+      <h2>Free, Europe-wide, and independently checked.</h2>
+    </div>
+    <div class="data">
+      <div class="src"><div class="src-top"><h3>Copernicus EFAS</h3><span class="tag live">in use</span></div><p>Discharge forecasts from the European Flood Awareness System drive the model inflow. CSV import today, live connection planned.</p></div>
+      <div class="src"><div class="src-top"><h3>Copernicus EMS</h3><span class="tag live">in use</span></div><p>The mapped 2021 flood (EMSR517) is our independent ground truth for validation.</p></div>
+      <div class="src"><div class="src-top"><h3>Copernicus DEM GLO-30</h3><span class="tag live">in use</span></div><p>Europe-wide terrain, so any region can be set up, also where no national lidar model exists.</p></div>
+      <div class="src"><div class="src-top"><h3>ESA WorldCover</h3><span class="tag live">in use</span></div><p>10 m land cover from Sentinel-1 and Sentinel-2, turned into how strongly the ground slows the water.</p></div>
+      <div class="src"><div class="src-top"><h3>Galileo</h3><span class="tag live">in use</span></div><p>Places people and vehicles on the flood map: am I affected, and which route is safe? Next: the Galileo Emergency Warning Satellite Service for warnings when mobile networks fail.</p></div>
+      <div class="src"><div class="src-top"><h3>Sentinel-1 radar</h3><span class="tag next">roadmap</span></div><p>Flood maps from radar satellites during an event, to correct the forecast while it runs.</p></div>
+    </div>
+    <p class="data-note">Also used: lidar terrain DGM1 of Rhineland-Palatinate (open data) and OpenStreetMap roads. Because the inputs are open and cover Europe, setting up a new region is largely automated.</p>
+  </section>
+
+  <section id="how">
+    <div class="head">
+      <span class="eyebrow">For your district</span>
+      <h2>One contract. Every organisation on the same map.</h2>
+      <p class="lede">The district buys Rivision for its region. Fire brigade, THW, police and rescue services in the crisis staff all work with it.</p>
+    </div>
+    <div class="steps">
+      <div class="step"><h3>Set up</h3><p>We build and validate the model for your rivers and terrain from open EU and state data.</p></div>
+      <div class="step"><h3>Prepare</h3><p>Ready-made scenarios for staff exercises and local flood-preparedness plans.</p></div>
+      <div class="step"><h3>Respond</h3><p>When a forecast comes in, the crisis staff sees streets, times and safe routes in seconds.</p></div>
+    </div>
+    <div class="pricing">
+      <div><h3>Regional setup</h3><p>One-off: model build and validation for your district.</p></div>
+      <div><h3>Annual licence</h3><p>Forecast maps, what-if scenarios, updates and support for the whole crisis staff.</p></div>
+    </div>
+  </section>
+
+  <section id="team">
+    <div class="head">
+      <span class="eyebrow">Team</span>
+      <h2>Three physics students who build tools for crisis staff.</h2>
+    </div>
+    <div class="team">
+      <div class="person"><b>Brom</b><span class="role">Data acquisition</span><p>Finds and prepares the terrain, land-cover and flood data that feed the model, from lidar elevation models to Copernicus products.</p></div>
+      <div class="person"><b>lenihlrng</b><span class="role">Frontend</span><p>Builds the map interface where crisis staff set a flood scenario and see flooded roads and safe routes.</p></div>
+      <div class="person"><b>CoMaE</b><span class="role">Simulation, emulator, business</span><p>Built the GPU flood model and the emulator that turns a forecast into a flood map in milliseconds.</p></div>
+    </div>
+  </section>
+
+  <section id="pilot">
+    <div class="pilot">
+      <span class="eyebrow">Pilot</span>
+      <h2>We are looking for our first pilot district.</h2>
+      <p>Ideally in the Ahr valley, where the model is already validated against the 2021 flood. Together we test Rivision in a staff exercise and shape it around how your crisis staff really works.</p>
+      <div class="ctas"><a class="btn ghost" href="#top">Back to top</a></div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Rivision · built at the 12th CASSINI Hackathon, EU Space for Peace and Resilience · Challenge #2: space-enabled crisis response and civil resilience</span>
+    <span>Terrain: DGM1 © GeoBasis-DE / LVermGeoRP, dl-de/by-2-0 · Land cover: ESA WorldCover (CC BY 4.0) · Flood reference and road network: © European Union, Copernicus Emergency Management Service (EMSR517)</span>
+  </footer>
+
+</div>
