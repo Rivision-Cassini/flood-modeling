@@ -19,3 +19,6 @@ data/ahr/emsr517/zip/
 # build artifacts
 handover/*.zip
 dist/
+
+# local test rasters (DGM1 Ahr 280 MB, Manning n) - too large for git
+examples/test/
