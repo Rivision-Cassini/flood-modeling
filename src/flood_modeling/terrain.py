@@ -81,19 +81,25 @@ def burn_river(z, path, channel_depth=2.0, window=2):
     Longitudinal profile: lowest value in a window of ±window cells, then the running minimum
     downstream (never rising). Linearly interpolated between the points where a new minimum is
     reached (uniform slope instead of steps), minus channel_depth.
-    So the bed never lies above the elevation model. Returns (z_new, river_mask, bed)."""
+    So the bed never lies above the elevation model. River cells without elevation (NoData, e.g. the empty corners
+    of a rotated DEM where the river crosses the border) get the bed, so the channel stays open through them.
+    Returns (z_new, river_mask, bed)."""
     z = np.array(z, float)
     rr = np.array([p[0] for p in path])
     cc = np.array([p[1] for p in path])
     zp = z[rr, cc]
-    zp = np.where(np.isfinite(zp), zp, np.nanmax(zp))
+    ok = np.isfinite(zp)
+    if not ok.any():
+        raise ValueError("the river course lies entirely in NoData cells of the DEM")
+    k = np.arange(len(zp))
+    zp = np.interp(k, k[ok], zp[ok])                          # gaps: neighbours along the river
     local = np.array([zp[max(0, i - window): i + window + 1].min() for i in range(len(zp))])
     cm = np.minimum.accumulate(local)
     i = np.arange(len(cm))
     anchors = np.flatnonzero(np.r_[True, cm[1:] < cm[:-1]])
     anchors = np.unique(np.r_[anchors, len(cm) - 1])
     bed = np.interp(i, anchors, cm[anchors]) - channel_depth
-    z[rr, cc] = np.minimum(z[rr, cc], bed)
+    z[rr, cc] = np.fmin(z[rr, cc], bed)                      # fmin: NoData (NaN) cells take the bed
     mask = np.zeros(z.shape, bool)
     mask[rr, cc] = True
     return z, mask, bed

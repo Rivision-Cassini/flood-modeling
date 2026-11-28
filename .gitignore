@@ -18,3 +18,4 @@ data/ahr/emsr517/zip/
 
 # build artifacts
 handover/*.zip
+dist/

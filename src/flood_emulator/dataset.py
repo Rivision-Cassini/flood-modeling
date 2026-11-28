@@ -175,11 +175,13 @@ def _generate_gpu(z, river, dx, jobs, report, batch=None, q_base=None, n_channel
 
 
 def generate(z, river, dx, outdir, n=200, space=None, seed=0, workers=None, backend="cpu", batch=None,
-             **run_kwargs):
+             shard=None, **run_kwargs):
     """Generates n cases in outdir/case_XXXX.npz plus design.json. Resumable.
     workers: number of parallel processes (default: all cores).
-    backend: "cpu" (Numba, one case per process) or "gpu" (MLX on Apple Silicon,
-    batch cases at once; default: see default_gpu_batch)."""
+    backend: "cpu" (Numba, one case per process) or "gpu" (MLX: Apple Silicon, or NVIDIA via mlx[cuda12] on
+    Linux; batch cases at once; default: see default_gpu_batch).
+    shard: (k, m) = this machine computes only cases i with i % m == k - 1, so m machines can share one design
+    (same n and seed everywhere); afterwards copy all case files into one folder."""
     import os
     from concurrent.futures import ProcessPoolExecutor, as_completed
 
@@ -192,16 +194,21 @@ def generate(z, river, dx, outdir, n=200, space=None, seed=0, workers=None, back
     np.save(out / "valid.npy", np.isfinite(z))
     np.save(out / "z.npy", z.astype(np.float32))          # terrain (for the water-surface emulator)
     np.save(out / "river.npy", river)
+    k, m = shard or (1, 1)
+    if not 1 <= k <= m:
+        raise ValueError("shard must be k/m with 1 <= k <= m")
     jobs = [(i, names, x, out / f"case_{i:04d}.npz") for i, x in enumerate(X)
-            if not (out / f"case_{i:04d}.npz").exists()]
+            if i % m == k - 1 and not (out / f"case_{i:04d}.npz").exists()]
+    if m > 1:
+        print(f"shard {k}/{m}: cases {', '.join(str(j[0]) for j in jobs[:6])}{' ...' if len(jobs) > 6 else ''}")
     workers = workers or os.cpu_count() or 1
     if backend == "gpu":
         par = min(len(jobs), batch or default_gpu_batch(z))
-        print(f"{len(jobs)} pending cases ({n - len(jobs)} already done), GPU (MLX), {par} cases at once",
+        print(f"{len(jobs)} pending cases, GPU (MLX), {par} cases at once",
               flush=True)
     elif backend == "cpu":
         par = workers
-        print(f"{len(jobs)} pending cases ({n - len(jobs)} already done), {workers} parallel processes", flush=True)
+        print(f"{len(jobs)} pending cases, {workers} parallel processes", flush=True)
     else:
         raise ValueError("backend must be 'cpu' or 'gpu'")
     if not jobs:
@@ -232,19 +239,24 @@ def generate(z, river, dx, outdir, n=200, space=None, seed=0, workers=None, back
 
 
 def load_dataset(outdir):
-    """Loads all finished cases: X (n, p), H (n, ny, nx), names, valid mask."""
-    out = Path(outdir)
-    design = json.loads((out / "design.json").read_text())
-    files = sorted(out.glob("case_*.npz"))
+    """Loads all finished cases: X (n, p), H (n, ny, nx), names, valid mask.
+    outdir: one folder or a list of folders (e.g. designs with different seeds on the same terrain)."""
+    dirs = [Path(outdir)] if isinstance(outdir, (str, Path)) else [Path(d) for d in outdir]
+    names = None
     X, H = [], []
-    for f in files:
-        d = np.load(f)
-        X.append(d["x"])
-        H.append(d["h_max"])
-    return np.array(X), np.array(H), design["names"], np.load(out / "valid.npy")
+    for out in dirs:
+        design = json.loads((out / "design.json").read_text())
+        if names is not None and design["names"] != names:
+            raise ValueError(f"{out}: parameters {design['names']} differ from {names}")
+        names = design["names"]
+        for f in sorted(out.glob("case_*.npz")):
+            d = np.load(f)
+            X.append(d["x"])
+            H.append(d["h_max"])
+    return np.array(X), np.array(H), names, np.load(dirs[0] / "valid.npy")
 
 
 def load_terrain(outdir):
-    """Terrain z of the dataset (coarsened, as in the simulation), if saved."""
-    f = Path(outdir) / "z.npy"
+    """Terrain z of the dataset (coarsened, as in the simulation), if saved. outdir: folder or list of folders."""
+    f = Path(outdir if isinstance(outdir, (str, Path)) else outdir[0]) / "z.npy"
     return np.load(f).astype(np.float64) if f.exists() else None

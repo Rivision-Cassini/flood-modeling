@@ -365,9 +365,11 @@ def _backend(name):
     return "gpu" if (name == "gpu" or (name == "auto" and HAVE_MLX)) else "cpu"
 
 
-def simulate(scenarios, verbose=False):
+def simulate(scenarios, verbose=False, progress=None):
     """Run one Scenario (returns a Result) or a list (returns a list). On the GPU, scenarios with the same
-    terrain, modifications and output interval run together in one batch."""
+    terrain, modifications and output interval run together in one batch.
+    progress: optional callback progress(fraction) with fraction 0..1 of the simulated time (GPU: per output
+    step; CPU: at the start and end of each scenario)."""
     single = isinstance(scenarios, Scenario)
     scs = [scenarios] if single else list(scenarios)
     prepared = [prepare(sc) for sc in scs]
@@ -383,13 +385,17 @@ def simulate(scenarios, verbose=False):
         backend = key[0]
         t0 = time.time()
         if backend == "gpu":
-            _run_gpu([scs[i] for i in idx], [prepared[i] for i in idx], results, idx, t0)
+            _run_gpu([scs[i] for i in idx], [prepared[i] for i in idx], results, idx, t0, progress)
         else:
-            for i in idx:
+            for k, i in enumerate(idx):
+                if progress:
+                    progress(k / len(idx))
                 _run_cpu(scs[i], prepared[i], results, i)
         if verbose:
             for i in idx:
                 print(f"  {scs[i].name}: {results[i].summary()}")
+    if progress:
+        progress(1.0)
     return results[0] if single else results
 
 
@@ -406,7 +412,7 @@ def _run_cpu(sc, pr, results, i):
                         dict(pr.info, peak_inflow_m3s=qpeak), _sim=sim)
 
 
-def _run_gpu(scs, prs, results, idx, t0):
+def _run_gpu(scs, prs, results, idx, t0, progress=None):
     from .model.local_inertial_gpu import LocalInertialGPU
     pr0, sc0 = prs[0], scs[0]
     infl = [_inflow(sc) for sc in scs]
@@ -420,8 +426,13 @@ def _run_gpu(scs, prs, results, idx, t0):
     for s, (sc, pr, x) in enumerate(zip(scs, prs, infl)):
         sim.set_case(s, n=pr.n, inflows=[x[0]], t_end=sc.sim("duration_h") * 3600)
         snaps[s] = [(0.0, np.zeros(pr.z.shape))]
+    t_total = sum(sc.sim("duration_h") * 3600 for sc in scs)
+    done = [0.0] * len(scs)
     for s, t, final in sim.run():
         snaps[s].append((t, np.array(sim.h[s])))
+        if progress:
+            done[s] = t
+            progress(min(0.999, sum(done) / t_total))
     dt_run = time.time() - t0
     for s, (i, sc, pr, x) in enumerate(zip(idx, scs, prs, infl)):
         res = sim.case(s)

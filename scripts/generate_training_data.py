@@ -14,8 +14,14 @@ Real region (folder from prepare_region.py with --landcover, so it contains n.ti
 River mask: .npy (bool, same shape as the DEM) or GeoTIFF (river = value > 0).
 The inflow enters where the river crosses the --inflow-side boundary.
 
-On a Mac with Apple Silicon, --gpu runs many cases at once on the GPU (pip install mlx).
-Same output files; an interrupted run can be resumed with or without --gpu.
+--gpu runs on the GPU with MLX: Apple Silicon (pip install mlx) or an NVIDIA GPU on Linux
+(pip install "mlx[cuda12]"). Same output files; an interrupted run can be resumed with or without --gpu.
+
+Several machines, one design: give every machine the same -n and --seed and its own --shard k/m, e.g.
+    Mac:      ... -n 150 --seed 1 --gpu --shard 1/3 -o training/ahr_s1
+    laptop 2: ... -n 150 --seed 1 --shard 2/3 -o training/ahr_s1
+then copy all case_*.npz into one folder. Train on several folders at once:
+    python scripts/train_emulator.py training/ahr_dgm1_20m training/ahr_s1 -o models/emulator_ahr_20m.joblib
 """
 import argparse
 import json
@@ -45,7 +51,8 @@ def main():
     p.add_argument("-o", "--out", default="training/run")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("-j", "--workers", type=int, default=None, help="parallel processes (default: all cores)")
-    p.add_argument("--gpu", action="store_true", help="compute on the Mac GPU (MLX, Apple Silicon)")
+    p.add_argument("--gpu", action="store_true", help="compute on the GPU (MLX: Apple Silicon or NVIDIA/CUDA on Linux)")
+    p.add_argument("--shard", default=None, metavar="K/M", help="compute only part K of M of the design (several machines)")
     p.add_argument("--batch", type=int, default=None, help="with --gpu: cases run simultaneously (default: automatic)")
     p.add_argument("--inflow-side", default=None, choices=list("NSWE"), help="default W, with --region from region.json")
     p.add_argument("--outlet-side", default=None, choices=list("NSWE"), help="default E, with --region from region.json")
@@ -95,6 +102,7 @@ def main():
     print("Parameter space:", {k: tuple(round(x, 4) for x in v) for k, v in space.items()})
     generate(z, river, dx, a.out, n=a.n, space=space, seed=a.seed, workers=a.workers,
              backend="gpu" if a.gpu else "cpu", batch=a.batch,
+             shard=tuple(int(v) for v in a.shard.split("/")) if a.shard else None,
              outlet_slope=slope, boundary=boundary, inflow_side=inflow, n_map=n_map, t_extra_h=t_extra)
 
 

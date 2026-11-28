@@ -2,6 +2,8 @@
 
 2D flood simulation on elevation rasters (GeoTIFF), built for the CASSINI Hackathon.
 
+![Simulated flood in the Ahr valley, July 2021 scenario (950 m³/s), on the DGM1 terrain](docs/pitch/ahr_flood_clean.png)
+
 - **Bathtub model** with connectivity (`bathtub`): fast, final state only
 - **Local inertial model** (`LocalInertial`) after Bates et al. (2010) with the smoothing of de Almeida et al.
   (2012), the scheme used by LISFLOOD-FP: time-dependent and mass-conserving
@@ -205,6 +207,15 @@ Ahr valley at 20 m, 80 cases (64 training, 16 test cases; parameters `q_peak` 20
 CSI 0.979), so more training cases would help.
 
 ## Real region: Ahr valley (July 2021 flood)
+
+<p>
+  <img src="docs/pitch/ahr_3d.png" width="49%" alt="3D view of the valley from Dernau to Bad Neuenahr-Ahrweiler with the flood">
+  <img src="docs/pitch/ahr_arrival.png" width="49%" alt="Arrival time of the water: bright = early, dark = late">
+</p>
+
+*Left: 3D view from Dernau to Bad Neuenahr-Ahrweiler (height exaggerated 2.5x). Right: arrival time of the water,
+from bright (upstream, early) to dark (towards Sinzig, late). Peak 950 m³/s, 20 m cells; images made with
+`docs/pitch/make_gallery.py`.*
 
 Workflow for Altenahr to Sinzig (21 x 9 km). The input data comes from the data package
 (`handover/flood_data`, see its README); everything after that is in this repository:

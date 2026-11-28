@@ -26,7 +26,7 @@ warnings.filterwarnings("ignore", module="sklearn")
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("data")
+    p.add_argument("data", nargs="+", help="training data folder(s); several folders are merged")
     p.add_argument("-o", "--out", default="emulator.joblib")
     p.add_argument("-k", type=int, default=12, help="number of PCA components")
     p.add_argument("--variants", default="depth:gp,wse:gp,depth:mlp_ens,wse:mlp_ens",

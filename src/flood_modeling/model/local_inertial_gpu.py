@@ -308,6 +308,10 @@ class LocalInertialGPU:
             t = np.array(self.t)
             t_next = np.array(self.t_next)
             t_end = np.array(self.t_end)
+            bad = active & ~np.isfinite(t)
+            if bad.any():                                          # NaN state: stop instead of looping forever
+                raise RuntimeError(f"simulation became invalid (NaN) in slot(s) {np.flatnonzero(bad).tolist()}; "
+                                   "check the DEM for NoData on the river and the inflow cells")
             for s in np.flatnonzero(active & (t >= t_next - _EPS_T)):
                 final = bool(t[s] >= t_end[s] - _EPS_T)
                 ts = float(t[s])

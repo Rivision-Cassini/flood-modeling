@@ -3,7 +3,7 @@
   python -m flood_data glo30 --bbox 6.96 50.497 7.26 50.575 -o ahr_glo30_30m.tif
   python -m flood_data dgm1-rlp --bbox 6.96 50.497 7.26 50.575 -o dgm1_tiles/
   python -m flood_data mosaic dgm1_tiles/ --like ahr_glo30_30m.tif --dx 20 -o ahr_dgm1_20m.tif
-  python -m flood_data river --name Ahr --like ahr_dgm1_20m.tif -o ahr_river.geojson
+  python -m flood_data river --like ahr_dgm1_20m.tif -o ahr_river.geojson      # --name Ahr to pick one
   python -m flood_data worldcover --dem ahr_dgm1_20m.tif -o ahr_worldcover_10m.tif
   python -m flood_data efas --lon 6.975 --lat 50.492 --start 2021-07-14T00:00 --hours 36 -o ahr_efas_2021.csv
   python -m flood_data ems --code EMSR517 --product EMSR517_AOI15_GRA_MONIT01_r1_RTP01_v3 -o ems/
@@ -48,7 +48,7 @@ def main(argv=None):
     m.add_argument("-o", "--out", required=True)
 
     r = sub.add_parser("river", help="river course from OpenStreetMap as GeoJSON line (flow direction)")
-    r.add_argument("--name", required=True, help="river name in OSM, e.g. Ahr")
+    r.add_argument("--name", help="river name in OSM, e.g. Ahr; default: the longest river crossing the area")
     r.add_argument("--bbox", nargs=4, type=float, metavar=("W", "S", "E", "N"))
     r.add_argument("--like", help="take the bbox from this raster")
     r.add_argument("-o", "--out", required=True)
@@ -99,9 +99,9 @@ def main(argv=None):
         bbox = a.bbox or (_bbox_of(a.like) if a.like else None)
         if bbox is None:
             sys.exit("give --bbox or --like")
-        line = osm.fetch_river_line(a.name, bbox)
-        osm.write_geojson(line, a.out, name=a.name)
-        print(f"{len(line)} points -> {a.out} ({osm.ATTRIBUTION})")
+        name, line, inside = osm.main_river(bbox, name=a.name)
+        osm.write_geojson(line, a.out, name=name)
+        print(f"{name}: {len(line)} points, {inside / 1000:.1f} km inside the area -> {a.out} ({osm.ATTRIBUTION})")
     elif a.cmd == "worldcover":
         from .worldcover import write_for_dem
         shares = write_for_dem(a.dem, a.out)

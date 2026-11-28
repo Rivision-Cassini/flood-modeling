@@ -17,7 +17,7 @@ python -m flood_data --help
 | `glo30` | `copernicus_dem.download_glo30` | Copernicus DEM GLO-30 for a bbox, reprojected to UTM (GeoTIFF) |
 | `dgm1-rlp` | `dgm1_rlp` | DGM1 Rhineland-Palatinate 1 m tiles for a bbox, checksum-verified |
 | `mosaic` | `mosaic.mosaic_tiles` | tiles merged into one raster at cell size dx (average) |
-| `river` | `osm.fetch_river_line` | river course from OpenStreetMap as a GeoJSON line in flow direction |
+| `river` | `osm.main_river` | river course from OpenStreetMap as a GeoJSON line in flow direction: the named river with the longest course through the area (or the one given with `--name`) |
 | `worldcover` | `worldcover.write_for_dem` | ESA WorldCover classes, 10 m, aligned with the DEM |
 | `efas` | `efas` | EFAS discharge as inflow CSV (`time_h,q_m3s`); needs an EWDS account |
 | `ems` | `ems.download_vector_package` | Copernicus EMS flood map (observed flood extent) as GeoJSON |
@@ -28,7 +28,7 @@ Example, Ahr valley from Altenahr to Sinzig (July 2021 flood):
 python -m flood_data glo30 --bbox 6.96 50.497 7.26 50.575 -o ahr_glo30_30m.tif
 python -m flood_data dgm1-rlp --bbox 6.96 50.497 7.26 50.575 -o dgm1_tiles/      # 217 tiles, 352 MB
 python -m flood_data mosaic dgm1_tiles/ --like ahr_glo30_30m.tif --dx 20 -o ahr_dgm1_20m.tif
-python -m flood_data river --name Ahr --like ahr_dgm1_20m.tif -o ahr_river.geojson
+python -m flood_data river --like ahr_dgm1_20m.tif -o ahr_river.geojson       # add --name Ahr to pick a river
 python -m flood_data worldcover --dem ahr_dgm1_20m.tif -o ahr_worldcover_10m.tif
 python -m flood_data ems --code EMSR517 --product EMSR517_AOI15_GRA_MONIT01_r1_RTP01_v3 -o ems/
 python -m flood_data efas --lon 6.975 --lat 50.492 --start 2021-07-14T00:00 --hours 36 -o ahr_efas_2021.csv
