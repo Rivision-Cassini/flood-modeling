@@ -22,3 +22,7 @@ dist/
 
 # local test rasters (DGM1 Ahr 280 MB, Manning n) - too large for git
 examples/test/
+
+# demo videos (277 MB) and downloaded DGM1 index - not for git
+docs/business/demo_video/
+data/ahr_full/

@@ -1,0 +1,87 @@
+RIVISION - Project summary
+
+STREET-LEVEL FLOOD INTELLIGENCE FOR CRISIS STAFF
+
+12th CASSINI Hackathon "EU Space for Peace and Resilience" · Challenge #2: Space-enabled crisis response and civil resilience · Team Rivision, Germany
+
+~5 ms   per flood map from the machine-learning emulator
+~2 min  for a full 2D physics run of the Ahr event on a laptop
+84 %    of the real 2021 flood mapped by Copernicus EMS found
+90 km   of roads found impassable at 950 m³/s, automatically
+
+[Figure: Simulated flood of the Ahr valley from Altenahr to Sinzig, July 2021 scenario (peak 950 m³/s, 20 m grid). Darker blue = deeper water. Terrain: DGM1 © GeoBasis-DE / LVermGeoRP, dl-de/by-2-0.]
+
+
+THE PROBLEM
+
+On 14 July 2021, 135 people died in the Ahr valley. Warnings were issued, but crisis staff had no picture of which streets and houses would be under water in the next hours. The peak discharge, reconstructed at roughly 750–1150 m³/s, was three to five times the 100-year flood of 241 m³/s. Static hazard maps show fixed scenarios, and this event was far outside them. Closures and evacuations had to be decided without a map.
+
+
+OUR SOLUTION
+
+Rivision turns a discharge forecast into a street-level flood picture for the crisis staff of a district. EFAS tells you how much water is coming. Rivision tells you where it goes, when it arrives and which roads stay safe.
+
+- Flood extent and depth every 15 minutes on a 20 m grid, plus the arrival time for every street.
+- Roads under water: flooded, impassable (over 30 cm) and cut-off roads from OpenStreetMap, ready for closures.
+- Safe routes: evacuation and rescue routes around the flooded area, computed with openrouteservice.
+- What-if in seconds: sandbag lines, a dike breach or a bridge blocked by debris. In a test terrain, a blocked culvert raises the water in front of it from 0.88 m to 2.58 m.
+- Any region: draw a rectangle on the map; terrain, river and land cover come from European open data.
+
+
+HOW IT WORKS
+
+The core is a mass-conserving 2D flood model using the local-inertial scheme of Bates et al. (2010), the method behind LISFLOOD-FP. Our GPU version for Apple Silicon (MLX) simulates the full Ahr event (21 × 9 km, 20 m grid, 20 hours) in about two minutes on a laptop, and 200 scenarios in 7.6 minutes instead of 39 minutes on 8 CPU cores.
+
+From these simulations we train a machine-learning emulator per region. It returns a new flood map in about 5 ms and reproduces the simulation with a CSI of 0.96 (mean depth error 13 cm). 97 % of its errors stay within its own ±2σ band, and it reports when a scenario lies outside its training range. The emulator answers what-if questions live; the physics model checks important decisions within minutes.
+
+Scenarios are plain JSON files: inflow (a synthetic hydrograph or a CSV series such as an EFAS forecast), roughness and terrain changes. A FastAPI backend keeps each region on the server, runs simulations as jobs and answers emulator requests instantly; a Leaflet web map shows depths, roads and routes.
+
+Roads in numbers. At 950 m³/s, Rivision marks 91.6 km of roads as flooded, 90.2 km as impassable and 20.2 km as cut off, out of 596 km of roads in the area.
+
+
+VALIDATED AGAINST THE REAL 2021 FLOOD
+
+[Figure: Rivision simulation, 950 m³/s · Flooded per Copernicus EMS, missed by us · Building destroyed (EMS) · EMS mapping area]
+
+
+VALIDATION
+
+We simulated July 2021 with peak discharges of 750, 950 and 1150 m³/s at Altenahr and compared the maximum flood extent with the flood mapped by the Copernicus Emergency Management Service (EMSR517, Bad Neuenahr-Ahrweiler). On the lidar terrain DGM1 at 20 m, the simulation reaches a CSI of 0.58–0.59 and finds 82–86 % of the mapped flood area (84 % at 950 m³/s). With the Europe-wide Copernicus DEM GLO-30 alone, CSI drops to 0.50–0.52, because a surface model counts trees and houses as terrain. A 10 m grid brings no gain over 20 m.
+
+Known gaps: tributaries are not modelled yet, debris-blocked bridges are scenarios rather than predictions, and the lidar terrain is from 2024/25, after the flood.
+
+
+EU SPACE DATA
+
+- Copernicus EFAS: discharge forecasts as model inflow (CSV import today, live connection planned).
+- Copernicus EMS Rapid Mapping (EMSR517): the independent ground truth for validation.
+- Copernicus DEM GLO-30: Europe-wide terrain where no national lidar model exists.
+- ESA WorldCover and Copernicus Land Monitoring Service: land cover from Sentinel-1 and Sentinel-2, turned into hydraulic roughness.
+- Galileo (roadmap): positions of responders and residents on the flood map, and the Emergency Warning Satellite Service for warnings when mobile networks fail.
+- Sentinel-1 (roadmap): radar flood maps during an event to correct the forecast.
+
+
+BUSINESS MODEL
+
+Customer: districts and independent cities as local civil protection authorities, about 400 in Germany. The district buys Rivision for its region; fire brigade, THW, police and rescue services in the crisis staff all work on the same map.
+
+Revenue: a one-off regional setup (model build and validation) plus an annual licence with updates and support. Prices will be set with the first pilot.
+
+Costs and scaling: open EU space data, a laptop-class GPU per run and an automated region setup keep the cost per region low. Rhineland-Palatinate funds local flood-preparedness plans with up to 90 %.
+
+Landscape: static hazard maps show fixed scenarios; gauge and EFAS forecasts give discharge, not streets; AI inundation engines are emerging, for example FloodWaive's DeepWaive. Rivision focuses on the decision layer for the crisis staff: roads, routes and timing, validated on a real event.
+
+
+NEXT STEPS
+
+A pilot with a district in the Ahr valley in a staff exercise; tributaries and bridge blockages; live EFAS forecasts and Galileo warnings.
+
+
+TEAM AND TECHNOLOGY
+
+Three physics students: Brom (data acquisition, pitch, team coordinator), lenihlrng (frontend) and CoMaE (flood simulation, emulator, business model).
+
+Python with NumPy, SciPy, Numba, rasterio/GDAL, MLX and scikit-learn; FastAPI and Uvicorn; Vite, Leaflet and georaster-layer-for-leaflet; openrouteservice with OpenStreetMap; sentinelhub for the Copernicus Data Space; Docker Compose. No special hardware: it runs on an Apple M1 Pro laptop. Code: github.com/Rivision-Cassini/flood-run
+
+
+Data: DGM1 © GeoBasis-DE / LVermGeoRP (dl-de/by-2-0) · Copernicus DEM, EMS and EFAS © European Union, Copernicus · ESA WorldCover (CC BY 4.0) · © OpenStreetMap contributors (ODbL)
