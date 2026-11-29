@@ -191,4 +191,34 @@ try:
 except ValueError as e:
     check("invalid scenario is rejected", True, str(e))
 
+# ------------------------------------------------------------------ flooded and cut-off roads
+print("\nTest 6: flooded and cut-off roads")
+from rasterio.transform import from_origin as _fo
+from rasterio.warp import transform as _warp
+from flood_modeling.roads import flooded_roads
+_T, _crs = _fo(360000, 5600000, 10, 10), "EPSG:25832"
+_d = np.zeros((100, 100)); _d[:, 30:36] = 1.0; _d[:, 60:66] = 0.2          # deep band and shallow band
+
+
+def _ll(pts):
+    lo, la = _warp(_crs, "EPSG:4326", [360005 + 10 * c for c, r in pts], [5599995 - 10 * r for c, r in pts])
+    return [[a, b] for a, b in zip(lo, la)]
+
+
+_main = dict(id=1, name="Main", coords=_ll([(-5, 50), (48, 50), (105, 50)]))     # crosses both bands
+_spur = dict(id=2, name="Spur", coords=[_main["coords"][1], *_ll([(48, 20)])])  # dead end north of the middle
+_rf = flooded_roads([_main, _spur], _d, _T, _crs)
+_kinds = sorted({f["properties"]["kind"] for f in _rf["features"]})
+check("roads: deep band impassable, shallow band wet", _kinds == ["impassable", "wet"], f"kinds {_kinds}")
+check("roads: no road cut off while one end stays passable", _rf["properties"]["cut_off_km"] == 0, "")
+_d2 = _d.copy(); _d2[:, 60:66] = 1.0                                         # both bands deep
+_rf2 = flooded_roads([_main, _spur], _d2, _T, _crs)
+check("roads: street between two impassable sections is cut off", 0.5 < _rf2["properties"]["cut_off_km"] < 0.6,
+      f"{_rf2['properties']['cut_off_km']} km, areas {[a['roads'] for a in _rf2['properties']['cut_off_areas']]}")
+_esc = dict(id=3, name="Escape", coords=[*_ll([(48, 20)]), *_ll([(48, -5)])])  # dry way out to the north
+check("roads: dry way out -> not cut off", flooded_roads([_main, _spur, _esc], _d2, _T, _crs)["properties"]["cut_off_km"] == 0, "")
+_lone = dict(id=4, name="Lonely", coords=_ll([(80, 80), (90, 90)]))           # unconnected even without water
+check("roads: roads unconnected anyway are not counted",
+      flooded_roads([_main, _spur, _lone], _d2, _T, _crs)["properties"]["cut_off_km"] == _rf2["properties"]["cut_off_km"], "")
+
 print("\nALL TESTS PASSED" if ok_all else "\nSOME TESTS FAILED")

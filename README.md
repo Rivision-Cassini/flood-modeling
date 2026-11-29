@@ -21,7 +21,7 @@ src/flood_modeling/      the flood simulation package
   cli.py                 command line flood-sim
   model/                 the flood models, one file each (see below)
   terrain.py             river course into the DEM, channel burning
-  roads.py               flooded roads: road lines (OSM) cut to the parts in water, with depth and time
+  roads.py               flooded and cut-off roads: road network (OSM) vs. water depth
   roughness.py           Manning roughness from land cover classes
 src/flood_emulator/      ML emulator (PCA + Gaussian process / MLP ensemble) and its training data
 scripts/                 command-line tools for the Ahr workflow, training and validation (all have --help)

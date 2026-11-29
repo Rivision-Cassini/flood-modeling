@@ -6,7 +6,7 @@ Real example from the backend (`flood-backend`), Ahr valley, peak 950 m³/s.
 |---|---|---|
 | `simulation_request.json` | frontend → backend | body of `POST /api/simulations`: region + scenario parameters (no file paths) |
 | `flood_extent.geojson` | backend → frontend | flooded area as polygons (WGS84), from `extent_url` of the finished job |
-| `flooded_roads.geojson` | backend → frontend | flooded roads of the Ahr bbox run (950 m³/s), from `roads_url` |
+| `flooded_roads.geojson` | backend → frontend | flooded and cut-off roads of the Ahr bbox run (950 m³/s), from `roads_url` |
 | `simulation_request_bbox.json` | frontend → backend | the same for any rectangle drawn on the map: `bbox` instead of `region` |
 
 ## Any rectangle on the map (bbox)
@@ -56,7 +56,9 @@ For instant results while moving a slider, use the emulator instead:
 
 Every finished simulation also has the flooded roads (OpenStreetMap roads cut to the parts in water) as GeoJSON
 lines: `roads_url` in the job / in the answer of `POST /api/simulation`, or `GET /api/roads` for the latest one.
-Properties per piece: `name`, `ref` (e.g. "B 267"), `highway`, `length_m`, `max_depth_m`, `impassable` (≥ 0.3 m),
-`flooded_from_min`, `impassable_from_min`. Draw them in orange on top of the flood:
-`L.geoJSON(roads, {style: {color: "#ff5a1f", weight: 3}}).addTo(map)`.
+Properties per piece: `kind` (`impassable` ≥ 0.3 m, `wet`, or `cut_off` = dry but every way out is flooded),
+`name`, `ref` (e.g. "B 267"), `highway`, `length_m`, `max_depth_m`, `impassable`, `flooded_from_min`,
+`impassable_from_min`. Collection properties include `cut_off_areas` (e.g. villages without access).
+Colour by kind on top of the flood:
+`L.geoJSON(roads, {style: f => ({color: {impassable: "#e11d48", wet: "#fb923c", cut_off: "#7c3aed"}[f.properties.kind], weight: 3})}).addTo(map)`.
 
